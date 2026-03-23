@@ -1,0 +1,16 @@
+# Compiled Executables
+*.exe
+*.out
+*.app
+
+# Compiled Object files
+*.o
+*.obj
+
+# Huffman Output Files
+*.huf
+*.bin
+
+# Text files 
+*.txt
+# !sample.txt
