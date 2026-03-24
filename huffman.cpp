@@ -152,5 +152,45 @@ void compressFile(string inputFile, string outputFile) {
 }
 
 void decompressFile(string inputFile, string outputFile) {
+    ifstream in(inputFile, ios::binary);
+    if(!in.is_open()){
+        cout << "error: couldn't open compressed file: " << inputFile << '\n'; 
+        return;
+    }
 
+    // read header
+    long long totalChars;
+    in.read(reinterpret_cast<char*>(&totalChars), sizeof(totalChars));
+
+    int mapSize;
+    in.read(reinterpret_cast<char*>(&mapSize), sizeof(mapSize));
+
+    unordered_map<char, int> freqMap;
+    for(int i = 0; i < mapSize; i++){
+        char c;
+        int f;
+        in.read(&c, sizeof(char));
+        in.read(reinterpret_cast<char*>(&f), sizeof(int));
+        freqMap[c] = f;
+    }
+
+    priority_queue<Node*, vector<Node*>, Compare> pq;
+
+    for(const auto& pair : freqMap){
+        pq.push(new Node(pair.first, pair.second));
+    }
+
+    if (pq.size() == 1) {
+        Node* child = pq.top(); pq.pop();
+        pq.push(new Node('\0', child->freq, child, nullptr));
+    }
+
+    while(pq.size() > 1){
+        Node* left = pq.top(); pq.pop();
+        Node* right = pq.top(); pq.pop();
+        int sum = left->freq + right->freq;
+        pq.push(new Node('\0', sum, left, right));
+    }
+
+    Node* root = pq.top();
 }
