@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
+#include <queue>
 
 using namespace std;
 
@@ -15,40 +16,75 @@ struct Node {
         : ch(c), freq(f), left(l), right(r) {}
 };
 
+struct Compare {
+    bool operator()(Node* l, Node* r) {
+        return l->freq > r->freq;
+    }
+};
+
+void generateCodes(Node* root, string str, unordered_map<char, string>& huffmanCodes){
+    if(!root) return;
+    if(!root->left && !root->right){
+        huffmanCodes[root->ch] = str;
+        return;
+    }
+    generateCodes(root->left, str + "0", huffmanCodes);
+    generateCodes(root->right, str + "1", huffmanCodes);
+}
+
 void compressFile(string inputFile, string outputFile) {
     ifstream in(inputFile, ios::binary);
 
     if(!in.is_open()){
-        cout << "error: can't open input file: " << inputFile << '\n'; 
+        cout << "error: couldn't open input file: " << inputFile << '\n'; 
         return;
     }
 
     unordered_map<char, int> freqMap;
+    long long totalChars = 0;
     char ch;
 
     while(in.get(ch)){
         freqMap[ch] += 1;
+        totalChars += 1;
     }
 
-    cout << "Frequency Analysis" << endl;
-    for (auto pair : freqMap) {
-        char c = pair.first;
-        int count = pair.second;
+    in.clear(); in.seekg(0);
 
-        cout << "Char: ";
-
-        switch (c) {
-            case '\n': cout << "\\n"; break; // print the text "\n"
-            case '\t': cout << "\\t"; break; // print the text "\t"
-            case '\r': cout << "\\r"; break; // print the text "\r"
-            case ' ':  cout << "' '"; break; // put quotes around space
-            default:   cout << c;            // print normal characters
-        }
-
-        cout << " | Count: " << count << endl;
+    if(totalChars == 0){
+        cout << "File is empty!" << '\n';
+        return;
     }
 
-    in.clear(); in.seekg(0); in.close();
+    priority_queue<Node*, vector<Node*>, Compare> pq;
+
+    for(auto pair : freqMap){
+        pq.push(new Node(pair.first, pair.second));
+    }
+
+    if (pq.size() == 1) {
+        Node* child = pq.top(); pq.pop();
+        pq.push(new Node('\0', child->freq, child, nullptr));
+    }
+
+    while(pq.size() > 1){
+        Node* left = pq.top(); pq.pop();
+        Node* right = pq.top(); pq.pop();
+        int sum = left->freq + right->freq;
+        pq.push(new Node('\0', sum, left, right));
+    }
+
+    Node* root = pq.top();
+
+    unordered_map<char, string> huffmanCodes;
+    generateCodes(root, "", huffmanCodes);
+
+    cout << "huffman codes" << endl;
+    for(auto pair : huffmanCodes){
+        cout << pair.first << " " << pair.second << endl;
+    }
+
+    in.close();
 }
 
 void decompressFile(string inputFile, string outputFile) {
