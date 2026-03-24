@@ -19,6 +19,11 @@ struct Node {
 
 struct Compare {
     bool operator()(Node* l, Node* r) {
+        // if frequencies are tied, sort by the character's ASCII value!
+        if (l->freq == r->freq) {
+            return l->ch > r->ch; 
+        }
+        // otherwise, just sort by frequency
         return l->freq > r->freq;
     }
 };
@@ -140,7 +145,7 @@ void compressFile(string inputFile, string outputFile) {
         out.put(buffer);
     }
 
-    cout << "Compression successful! Output: " << outputFile << '\n';
+    cout << "\nCompression successful! Output: " << outputFile << '\n';
 
     long long compressedSize = out.tellp();
 
@@ -193,4 +198,35 @@ void decompressFile(string inputFile, string outputFile) {
     }
 
     Node* root = pq.top();
+
+    ofstream out(outputFile, ios::binary);
+    Node* curr = root;
+    char byte;
+    long long count = 0;
+
+    while(in.get(byte) && count < totalChars){
+        for(int i = 7; i >= 0; i--){
+            int bit = (byte >> i) & 1;
+
+            if(bit == 0)
+                curr = curr->left;
+            else
+                curr = curr->right;
+
+            if(!curr->left && !curr->right){
+                out.put(curr->ch);
+                count += 1;
+                curr = root;
+
+                if(count == totalChars)
+                    break;
+            }
+        }
+    }
+
+    cout << "\nDecompression successful! Output: " << outputFile << '\n';
+
+    in.close();
+    out.close();
+    freeTree(root);
 }
