@@ -3,6 +3,7 @@
 #include <fstream>
 #include <unordered_map>
 #include <queue>
+#include <iomanip>
 
 using namespace std;
 
@@ -30,6 +31,20 @@ void generateCodes(Node* root, string str, unordered_map<char, string>& huffmanC
     }
     generateCodes(root->left, str + "0", huffmanCodes);
     generateCodes(root->right, str + "1", huffmanCodes);
+}
+
+void printStats(long long inSize, long long outSize) {
+    cout << "\n--- compression stats ---" << '\n';
+    cout << "Original size: " << inSize << " bytes" << '\n';
+    cout << "Compressed size: " << outSize << " bytes" << '\n';
+    
+    if (outSize > inSize) {
+        cout << "Result: Expanded by " << (outSize - inSize) << " bytes (header overhead)" << '\n';
+    } else {
+        cout << "Result: Saved " << (inSize - outSize) << " bytes" << '\n';
+        double ratio = 100.0 * (1.0 - (double)outSize / inSize);
+        cout << "Ratio: " << fixed << setprecision(2) << ratio << "% compression" << '\n';
+    }
 }
 
 void freeTree(Node* root) {
@@ -125,7 +140,11 @@ void compressFile(string inputFile, string outputFile) {
         out.put(buffer);
     }
 
-    cout << "Compression successful! Output: " << outputFile;
+    cout << "Compression successful! Output: " << outputFile << '\n';
+
+    long long compressedSize = out.tellp();
+
+    printStats(totalChars, compressedSize);
 
     in.close();
     out.close();
