@@ -32,6 +32,14 @@ void generateCodes(Node* root, string str, unordered_map<char, string>& huffmanC
     generateCodes(root->right, str + "1", huffmanCodes);
 }
 
+void freeTree(Node* root) {
+    if (!root) return;
+    
+    freeTree(root->left);
+    freeTree(root->right);
+    delete root;
+}
+
 void compressFile(string inputFile, string outputFile) {
     ifstream in(inputFile, ios::binary);
 
@@ -58,7 +66,7 @@ void compressFile(string inputFile, string outputFile) {
 
     priority_queue<Node*, vector<Node*>, Compare> pq;
 
-    for(auto pair : freqMap){
+    for(const auto& pair : freqMap){
         pq.push(new Node(pair.first, pair.second));
     }
 
@@ -79,12 +87,49 @@ void compressFile(string inputFile, string outputFile) {
     unordered_map<char, string> huffmanCodes;
     generateCodes(root, "", huffmanCodes);
 
-    cout << "huffman codes" << endl;
-    for(auto pair : huffmanCodes){
-        cout << pair.first << " " << pair.second << endl;
+    ofstream out(outputFile, ios::binary);
+
+    // writing the header
+    out.write(reinterpret_cast<char*>(&totalChars), sizeof(totalChars));
+
+    int mapSize = freqMap.size();
+    out.write(reinterpret_cast<char*>(&mapSize), sizeof(mapSize));
+
+    for(const auto& pair : freqMap){
+        out.write(&pair.first, sizeof(char));
+        out.write(reinterpret_cast<const char*>(&pair.second), sizeof(int));
     }
 
+    // writing the data
+    char buffer = 0;
+    int bitCount = 0;
+
+    while(in.get(ch)){
+        string code = huffmanCodes[ch];
+        for(char bit : code){
+            if(bit == '1'){ // only set the bit if it's 1, otherwise don't (buffer is 0)
+                buffer = buffer | (1 << (7 - bitCount));
+            }
+
+            bitCount += 1;
+
+            if(bitCount == 8){
+                out.put(buffer);
+                buffer = 0;
+                bitCount = 0;
+            }
+        }
+    }
+
+    if(bitCount > 0){
+        out.put(buffer);
+    }
+
+    cout << "Compression successful! Output: " << outputFile;
+
     in.close();
+    out.close();
+    freeTree(root);
 }
 
 void decompressFile(string inputFile, string outputFile) {
