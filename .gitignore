@@ -13,4 +13,4 @@
 
 # Text files 
 *.txt
-# !sample.txt
+!script.txt
